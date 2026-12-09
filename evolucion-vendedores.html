@@ -540,6 +540,7 @@ body.mode-suc .vendor-only{opacity:.35;pointer-events:none;}
     </div>
     <div class="actions">
       <button class="btn btn-zip" id="btnZip" onclick="downloadAllZip()" style="display:none;">⬇ ZIP todas</button>
+      <button class="btn btn-zip" id="btnCanva" onclick="exportarParaCanva()" style="display:none;">📤 Exportar p/ Canva</button>
       <button class="btn-manual-open" onclick="openManual()">✦ Manual</button>
       <button class="btn btn-ghost" onclick="clearAll()">Limpiar</button>
       <button class="btn btn-primary" onclick="buildSlides()">Generar ▶</button>
@@ -2050,6 +2051,120 @@ async function downloadAllZip(){
     btnZip.disabled=false;
     render(cur);
   },800);
+}
+
+// ─── EXPORTAR P/ CANVA (File System Access API) ──────────────
+// Carpeta elegida una vez por el usuario (recomendada: C:\Users\sebas\canva-export),
+// el permiso se guarda en IndexedDB para no volver a preguntar en cada exportación.
+// Cada click crea una subcarpeta nueva con timestamp (nunca pisa exportaciones previas
+// de otras sucursales) con los PNG de los slides incluidos + un meta.json con
+// {archivo,colaborador,fuerza,sucursal,tipo} por cada uno — fuerza/sucursal salen de
+// D.vendors (dato real), no se adivinan del nombre de archivo.
+const CANVA_DB='canvaExportDB', CANVA_STORE='handles', CANVA_KEY='folder';
+function canvaIdbOpen(){
+  return new Promise((resolve,reject)=>{
+    const req=indexedDB.open(CANVA_DB,1);
+    req.onupgradeneeded=()=>req.result.createObjectStore(CANVA_STORE);
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(req.error);
+  });
+}
+async function canvaIdbGet(){
+  const db=await canvaIdbOpen();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(CANVA_STORE,'readonly');
+    const g=tx.objectStore(CANVA_STORE).get(CANVA_KEY);
+    g.onsuccess=()=>resolve(g.result||null);
+    g.onerror=()=>reject(g.error);
+  });
+}
+async function canvaIdbSet(handle){
+  const db=await canvaIdbOpen();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(CANVA_STORE,'readwrite');
+    tx.objectStore(CANVA_STORE).put(handle,CANVA_KEY);
+    tx.oncomplete=()=>resolve();
+    tx.onerror=()=>reject(tx.error);
+  });
+}
+async function getCanvaFolderHandle(){
+  if(!window.showDirectoryPicker){ throw new Error('Este navegador no soporta elegir carpetas (usá Chrome o Edge).'); }
+  let handle=null;
+  try{ handle=await canvaIdbGet(); }catch(e){}
+  if(handle){
+    try{
+      let perm=await handle.queryPermission({mode:'readwrite'});
+      if(perm==='prompt') perm=await handle.requestPermission({mode:'readwrite'});
+      if(perm==='granted') return handle;
+    }catch(e){ handle=null; }
+  }
+  alert('Elegí (o creá) la carpeta "canva-export" — se va a recordar para la próxima vez.');
+  handle=await window.showDirectoryPicker({mode:'readwrite'});
+  await canvaIdbSet(handle);
+  return handle;
+}
+async function exportarParaCanva(){
+  if(!slides.length){ alert('Generá los slides primero.'); return; }
+  if(mode!=='vend'){ if(!confirm('Esta exportación está pensada para el modo "Por colaborador" (fuerza/sucursal por persona). ¿Continuar igual?')) return; }
+
+  const btn=document.getElementById('btnCanva');
+  const zipBar=document.getElementById('zipBar');
+  const zipFill=document.getElementById('zipFill');
+  const zipLabel=document.getElementById('zipLabel');
+
+  let dirHandle;
+  try{ dirHandle=await getCanvaFolderHandle(); }
+  catch(e){ alert('No se pudo acceder a la carpeta: '+e.message); return; }
+
+  const includedSlides=slides.map((s,i)=>({s,i})).filter(x=>!zipExcluded.has(x.i));
+  if(!includedSlides.length){ alert('Seleccioná al menos un colaborador.'); return; }
+
+  btn.disabled=true; zipBar.classList.add('vis');
+  const slide=document.getElementById('theSlide');
+  const now=new Date();
+  const subName=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}_${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}${String(now.getSeconds()).padStart(2,'0')}`;
+
+  try{
+    const subHandle=await dirHandle.getDirectoryHandle(subName,{create:true});
+    const meta=[];
+    for(let ii=0; ii<includedSlides.length; ii++){
+      const {s:slideData,i}=includedSlides[ii];
+      zipFill.style.width=Math.round((ii/includedSlides.length)*100)+'%';
+      zipLabel.textContent=`(${ii+1}/${includedSlides.length}) ${slideData.label}…`;
+
+      render(i);
+      await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,60)));
+      if(chart) chart.draw();
+      await new Promise(r=>requestAnimationFrame(r));
+
+      const canvas=await html2canvas(slide,{scale:window.devicePixelRatio*4,useCORS:true,backgroundColor:'#ffffff',logging:false,imageTimeout:0});
+      const blob=await new Promise(r=>canvas.toBlob(r,'image/png',1.0));
+
+      const v=slideData.type==='vend' ? D.vendors.find(x=>x.n===slideData.key) : null;
+      const fuerza=(v&&v.f)||slideData.badge||'';
+      const sucursal=(v&&v.s)||'';
+      const filename=`${sanitizeFN(fuerza)||'SINPUESTO'}_${sanitizeFN(slideData.label)}.png`;
+
+      const fileHandle=await subHandle.getFileHandle(filename,{create:true});
+      const writable=await fileHandle.createWritable();
+      await writable.write(blob);
+      await writable.close();
+
+      meta.push({archivo:filename, colaborador:slideData.label, fuerza, sucursal, tipo:slideData.type});
+    }
+
+    const metaHandle=await subHandle.getFileHandle('meta.json',{create:true});
+    const writableMeta=await metaHandle.createWritable();
+    await writableMeta.write(JSON.stringify({exportado:now.toISOString(), items:meta},null,2));
+    await writableMeta.close();
+
+    zipFill.style.width='100%';
+    zipLabel.textContent=`¡Listo! Exportado a canva-export/${subName} (${meta.length} placas)`;
+  } catch(err){
+    alert('Error exportando para Canva: '+err.message);
+  } finally {
+    setTimeout(()=>{ zipBar.classList.remove('vis'); zipFill.style.width='0%'; btn.disabled=false; render(cur); },1500);
+  }
 }
 
 // ─── DOWNLOAD CURRENT SLIDE ──────────────────────────────────
