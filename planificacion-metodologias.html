@@ -62,6 +62,17 @@ main{max-width:1400px;margin:0 auto;padding:24px 24px 60px}
 .box h2{margin:0 0 8px;font-family:'Lexend',Inter,sans-serif;font-size:15px;font-weight:600;color:var(--ink)}
 .box .ps{display:flex;flex-wrap:wrap;gap:6px}
 .box.drop{outline:2px dashed var(--blue);outline-offset:-4px}
+.prodwrap{margin:0 0 14px}
+.prodbtn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:9999px;padding:8px 10px 8px 16px;font-weight:600;font-size:13px;color:var(--ink);box-shadow:var(--shadow-sm)}
+.prodbtn:hover{background:var(--surface)}
+.prodbtn .n{background:var(--gr);color:#fff;border-radius:9999px;padding:2px 9px;font-size:12px}
+.pbox{margin-top:10px}
+.repsw{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.repb{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:9999px;padding:8px 16px 8px 8px;font-weight:600;font-size:13px;color:var(--mut)}
+.repb:hover{background:var(--surface)}
+.repb i{font-style:normal;width:24px;height:24px;border-radius:50%;background:var(--surface);color:var(--mut);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.repb.on{border-color:var(--blue);color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,var(--card))}
+.repb.on i{background:var(--blue);color:#fff}
 </style>
 <style>
 .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:9999px;font-size:13px;font-weight:500;line-height:1.25;cursor:grab;user-select:none;border:1px solid transparent;max-width:100%}
@@ -72,6 +83,7 @@ main{max-width:1400px;margin:0 auto;padding:24px 24px 60px}
 .pill.l{background:color-mix(in srgb,var(--or) 12%,var(--card));color:var(--orink)}
 .pill.r{background:color-mix(in srgb,var(--vi) 12%,var(--card));color:var(--vi)}
 .pill.x{background:transparent;color:var(--mut);border:1px dashed var(--line2)}
+.pill.p{background:color-mix(in srgb,var(--gr) 12%,var(--card));color:var(--gr)}
 .pill.sel{outline:2px solid var(--blue);outline-offset:1px}
 .pill .n{background:color-mix(in srgb,currentColor 15%,transparent);border-radius:9999px;padding:0 6px;font-size:11px}
 .pill.cut{opacity:.4}
@@ -208,10 +220,12 @@ const VAC0={};SUC.forEach(s=>VAC0[s.id]=JSON.stringify(s.vac));
 const DATA=JSON.parse(document.getElementById('data').textContent);
 const ORIG=[["SANTIAGO DEL ESTERO", "LEANDRO GABRIEL DEPETRIS", "04/01/2027", "24/01/2027", "21", "Pendiente · Propuesta: Sebastián Perez"], ["LA RIOJA", "SEBASTIAN VIVIANO RIOS NIETO", "04/01/2027", "31/01/2027", "28", "Pendiente · Propuesta: Facundo Coronel"], ["CÓRDOBA", "CARLOS NAZARIO RAUL RODRIGUEZ", "18/01/2027", "31/01/2027", "14", "Pendiente · Propuesta: Nicolas Dip"], ["JUJUY", "SEBASTIAN RICARDO ARJONA", "25/01/2027", "11/02/2027", "18", "Pendiente · Propuesta: Facundo Coronel"], ["TUCUMÁN CAPITAL", "SEBASTIAN ROIG", "08/02/2027", "28/02/2027", "14", "Cristian Alberto Pereyra · Líder Comercial"], ["CATAMARCA", "GABRIEL EZEQUIEL LUDUEÑA", "10/02/2027", "02/03/2027", "21", "Pendiente"], ["NORTE INTERIOR (Orán)", "HUGO FACUNDO FONTANA VALDEZ", "15/02/2027", "28/02/2027", "14", "Pendiente"], ["NORTE CENTRO (Metán)", "EMANUEL AGUSTIN GUIPPONI", "15/02/2027", "01/03/2027", "15", "Cristian Gabriel Paez · Líder Comercial"], ["TUCUMÁN INTERIOR (Concepción)", "NAHUEL SEN", "—", "—", "3", "Se los va a tomar más adelante"], ["SALTA", "YAMIL ISA MASSA", "—", "—", "—", "No necesita reemplazo"]];
 const isSuc=id=>SUC.some(s=>s.id===id);
+const AREA_SUC={'SALTA':'salta','JUJUY':'jujuy','SANTIAGO':'santiago','NORTE INTERIOR':'norte-interior','TUCUMAN CAPITAL':'tuc-capital','TUCUMAN INTERIOR':'tuc-interior','NORTE CENTRO':'norte-centro','LA RIOJA':'la-rioja','CATAMARCA':'catamarca','CORDOBA':'cordoba'};
+const prodRows=s=>DATA.nom.filter(r=>AREA_SUC[r[2]]===s.id&&/^VENDEDOR/.test(r[3]));
 const days=(f,t)=>Math.round((pd(t)-pd(f))/864e5)+1;
 const tc=x=>String(x).toLowerCase().replace(/(^|[\s-])\S/g,m=>m.toUpperCase());
 const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-const MESL=['Enero','Febrero','Marzo','Abril','Mayo'];
+const MESL=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const DIAS=['Lun','Mar','Mié','Jue','Vie','Sáb'];
 const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -220,8 +234,8 @@ const fd=s=>{const d=pd(s);return d.getDate()+' '+MES[d.getMonth()]};
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const inV=(s,v)=>v&&v.f&&s>=v.f&&s<=v.t;
 
-// semanas: lunes 4/1 a 17/5
-const WEEKS=[];for(let m='2027-01-04';m<='2027-05-17';m=add(m,7))WEEKS.push(m);
+// semanas: lunes 14/12/26 a 17/5/27
+const WEEKS=[];for(let m='2026-12-14';m<='2027-05-17';m=add(m,7))WEEKS.push(m);
 const SALW=new Set(SLOTS.map(s=>add(s,-1)));
 function wlabel(mon){const d=pd(mon);const out=[];const sun=pd(add(mon,6));
  // semana N del mes: S1 es la que contiene el día 1
@@ -231,7 +245,9 @@ function wlabel(mon){const d=pd(mon);const out=[];const sun=pd(add(mon,6));
 function masters(s){const m={};s.z.forEach(([n,t])=>m['z'+n]={k:'z',t,i:'Zona '+n});
  m.g={k:'g',t:s.ger,i:'Gerente'};s.lid.forEach((l,i)=>m['l'+i]={k:'l',t:l,i:'Líder'});
  if(!s.lid.length)m.lx={k:'x',t:'Líder a designar',i:'Sin líder en nómina'};
- if(s.vac.c)m.r={k:'r',t:s.vac.c,i:'Reemplazo'};return m}
+ if(s.vac.c)m.r={k:'r',t:s.vac.c,i:'Reemplazo'};
+ prodRows(s).forEach(r=>m['p'+r[6]]={k:'p',t:tc(r[0]+' '+r[1]),i:tc(r[3])});
+ return m}
 function defWk(){const o={};WEEKS.forEach(w=>o[w]=SALW.has(w)?'3':'salon');return o}
 function wkm(id,w){const st=ST[id];if(!st.wk)st.wk=defWk();return st.wk[w]||'salon'}
 function isSal(id,d){const dt=pd(d),dow=(dt.getDay()+6)%7;const w=add(d,-dow);const m=wkm(id,w);return m==='3'?dow>=1&&dow<=3:m==='2'?dow>=2&&dow<=3:false}
@@ -239,7 +255,7 @@ function defState(s){const cells={};s.z.forEach(([n],i)=>{const t=SLOTS[i];if(!t
 let seq=0;const uid=()=>Date.now().toString(36)+(seq++).toString(36);
 
 const ST={},HIST={},M={};SUC.forEach(s=>{M[s.id]=masters(s);ST[s.id]=defState(s);HIST[s.id]=[]});
-let cur='resumen',sel=null,tgt=null,clip=null,db=null,remote=false;
+let cur='resumen',sel=null,tgt=null,clip=null,db=null,remote=false,prodOpen={},repView='semana';
 let COLORS={cells:{},rows:{}},colorTarget=null;
 function colorsJSON(){return JSON.stringify(COLORS)}
 function applyColors(o){COLORS=o&&typeof o==='object'?{cells:o.cells||{},rows:o.rows||{}}:{cells:{},rows:{}}}
@@ -254,7 +270,7 @@ function overlaps(){const by={};SUC.forEach(s=>{if(s.vac.c&&s.vac.f)(by[s.vac.c]
  for(const n in by){const a=by[n];for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){const x=a[i].vac,y=a[j].vac;const f=x.f>y.f?x.f:y.f,t=x.t<y.t?x.t:y.t;if(f<=t)w.push({n,a:a[i],b:a[j],f,t})}}return w}
 
 function tabs(){const ov=overlaps();const bad=new Set(ov.flatMap(o=>[o.a.id,o.b.id]));
- document.getElementById('tabs').innerHTML=[['resumen','Resumen'],['vacaciones','Vacaciones'],...SUC.map(s=>[s.id,s.n]),['datos','Datos']].map(([id,n])=>`<button role="tab" data-t="${id}" aria-selected="${id===cur}">${esc(n)}${bad.has(id)?'<span class="w" title="Reemplazo superpuesto">!</span>':''}</button>`).join('')}
+ document.getElementById('tabs').innerHTML=[['resumen','Resumen'],['vacaciones','Vacaciones'],...SUC.map(s=>[s.id,s.n]),['datos','Datos'],['reporteria','Resumen y reportería']].map(([id,n])=>`<button role="tab" data-t="${id}" aria-selected="${id===cur}">${esc(n)}${bad.has(id)?'<span class="w" title="Reemplazo superpuesto">!</span>':''}</button>`).join('')}
 
 function pillH(m,ref,uidv,extra){return `<span class="pill ${m.k}${sel&&sel.u===uidv?' sel':''}${extra||''}" draggable="true" data-r="${ref}" ${uidv?`data-u="${uidv}"`:''} tabindex="0">${esc(m.t)} <i>${esc(m.i)}</i>${extra===' cnt'?'':''}</span>`}
 
@@ -269,9 +285,11 @@ function resumen(){const ov=overlaps();const rows=SUC.map(s=>{const k=stats(s);c
 
 function sucView(s){const k=stats(s),m=M[s.id],v=s.vac,st=ST[s.id];const ov=overlaps().filter(o=>o.a.id===s.id||o.b.id===s.id);
  const zp=s.z.map(([n,t])=>{const c=k.cnt['z'+n]||0;return `<span class="pill z" draggable="true" data-r="z${n}" data-pal="1" tabindex="0">${esc(t)} <i>Zona ${n}</i><span class="n">${c?c+' d':'sin día'}</span></span>`}).join('');
- const pp=Object.entries(m).filter(([r])=>r[0]!=='z').map(([r,x])=>`<span class="pill ${x.k}" draggable="true" data-r="${r}" data-pal="1" tabindex="0">${esc(x.t)} <i>${esc(x.i)}</i></span>`).join('');
+ const pp=Object.entries(m).filter(([r])=>r[0]!=='z'&&r[0]!=='p').map(([r,x])=>`<span class="pill ${x.k}" draggable="true" data-r="${r}" data-pal="1" tabindex="0">${esc(x.t)} <i>${esc(x.i)}</i></span>`).join('');
+ const prod=prodRows(s);
+ const prodPills=prod.map(r=>`<span class="pill p" draggable="true" data-r="p${r[6]}" data-pal="1" tabindex="0">${esc(tc(r[0]+' '+r[1]))} <i>${esc(tc(r[3]))}</i></span>`).join('')||'<span class="note">Sin empleados de producción cargados para esta sucursal.</span>';
  const hdr=`<div class="ch">Semana</div>${DIAS.map(d=>`<div class="ch">${d}</div>`).join('')}`;let cal='';let lastM=-1;
- for(const w of WEEKS){const mm=pd(w).getMonth();if(mm!==lastM){cal+=`<div class="mh">${MESL[mm]} 2027</div>`+hdr;lastM=mm}
+ for(const w of WEEKS){const mm=pd(w).getMonth();if(mm!==lastM){cal+=`<div class="mh">${MESL[mm]} ${pd(w).getFullYear()}</div>`+hdr;lastM=mm}
   const md=wkm(s.id,w),on=md!=='salon',ex=EXCL[w];cal+=`<div class="wl${on?' on':''}"><b>${wlabel(w)}</b><select class="wsel" data-w="${w}" aria-label="Tipo de semana ${wlabel(w)}"><option value="salon"${md==='salon'?' selected':''}>Salón</option><option value="3"${md==='3'?' selected':''}>3 días</option><option value="2"${md==='2'?' selected':''}>2 días</option></select>${ex?`<small>${esc(ex)}</small>`:''}</div>`;
   for(let i=0;i<6;i++){const d=add(w,i);const h=HOL[d];const vac=inV(d,v);const ps=(st.cells[d]||[]).map(p=>m[p.r]?pillH(m[p.r],p.r,p.u,clip&&clip.cut&&clip.u===p.u?' cut':''):'').join('');
    const salDay=isSal(s.id,d),emp=!(st.cells[d]||[]).length;
@@ -284,10 +302,11 @@ function sucView(s){const k=stats(s),m=M[s.id],v=s.vac,st=ST[s.id];const ov=over
  <div class="kp${v.f?' r':''}"><b>Vacaciones</b><span style="font-size:17px">${v.f?fd(v.f)+' – '+fd(v.t):'Sin fecha'}</span><small>${v.c?'Cubre '+esc(v.c):esc(v.note)}</small></div></div>
  <div class="bar"><button data-a="copy" ${sel?'':'disabled'}>Copiar</button><button data-a="cut" ${sel&&sel.u?'':'disabled'}>Cortar</button><button data-a="copyday" ${tgt&&!sel?'':'disabled'}>Copiar día</button><button data-a="paste" ${clip&&tgt?'':'disabled'}>Pegar</button><button data-a="del" ${sel&&sel.u?'':'disabled'}>Eliminar</button><button data-a="undo" ${HIST[s.id].length?'':'disabled'}>Deshacer</button><button data-a="reset">Restablecer plan</button>${clip?`<span class="clip">Copiado: ${clip.day?'día '+fd(clip.from)+' ('+clip.day.length+(clip.day.length===1?' píldora)':' píldoras)'):esc((M[s.id][clip.r]||{t:''}).t)}</span>`:''}<span class="hint">Arrastrá para mover · Alt o Ctrl al soltar para copiar · clic en un día vacío del recuadro para elegirlo · clic derecho para más</span></div>
  <div class="pal"><div class="box" data-tray="1"><h2>Zonas de la sucursal</h2><div class="ps">${zp}</div></div><div class="box" data-tray="1"><h2>Equipo</h2><div class="ps">${pp}</div><div class="vac">${vtxt}</div></div></div>
+ <div class="prodwrap"><button class="prodbtn" data-prod="1">${prodOpen[s.id]?'Ocultar listado de empleados':'Ver listado de empleados'}<span class="n">${prod.length}</span></button>${prodOpen[s.id]?`<div class="box pbox" data-tray="1"><h2>Empleados de producción · ${esc(s.n)}</h2><div class="ps">${prodPills}</div></div>`:''}</div>
  <div class="scroll"><div class="cal" id="cal">${cal}</div></div>
  <div class="leg"><span><i class="sw" style="background:var(--sal)"></i>Día de salida</span><span><i class="sw" style="background:var(--emp)"></i>Día vacío</span><span><i class="sw" style="box-shadow:inset 0 -5px 0 var(--vi)"></i>Vacaciones del gerente</span><span><i class="sw" style="background:repeating-linear-gradient(135deg,var(--card) 0 4px,var(--redbg) 4px 8px)"></i>Feriado</span><span>Soltá una píldora del calendario sobre las bandejas para sacarla</span></div>`}
 
-function render(){tabs();const el=document.getElementById('main');el.innerHTML=cur==='resumen'?resumen():cur==='vacaciones'?vacView():cur==='datos'?datosView():sucView(SUC.find(s=>s.id===cur));if(cur==='datos')renderNom()}
+function render(){tabs();const el=document.getElementById('main');el.innerHTML=cur==='resumen'?resumen():cur==='vacaciones'?vacView():cur==='datos'?datosView():cur==='reporteria'?reporteria():sucView(SUC.find(s=>s.id===cur));if(cur==='datos')renderNom()}
 
 
 // ---- vacaciones
@@ -332,6 +351,36 @@ function datosView(){const areas=[...new Set(DATA.nom.map(r=>r[2]))].sort();
  <section class="dsec"><h2>Vacaciones de gerentes · tabla original <small>actualizada al 12/12</small><button data-copy="vac">Copiar para Excel</button></h2>
  <div class="scroll"><table class="dt"><thead><tr><th>Sucursal</th><th>Gerente</th><th>Inicio</th><th>Fin</th><th>Días</th><th>Cubre</th></tr></thead><tbody>${ORIG.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>
  <p class="note">Sin números de documento: la nómina se cargó sin esa columna.</p>`}
+function reporteria(){
+ const bd={};SUC.forEach(s=>{const mm=M[s.id],c=ST[s.id].cells;for(const d in c){const o=bd[d]||(bd[d]={total:0,z:0,p:0});c[d].forEach(pl=>{const k=mm[pl.r]?mm[pl.r].k:'x';o.total++;o[k]=(o[k]||0)+1})}});
+ const sw=`<div class="repsw">${[['semana','01','Por semana'],['mes','02','Por mes'],['dia','03','Por día'],['sucursal','04','Por sucursal'],['todas','05','Todas las sucursales']].map(([id,n,l])=>`<button class="repb${repView===id?' on':''}" data-rep="${id}"><i>${n}</i>${l}</button>`).join('')}</div>`;
+ const sucTable=()=>{const rows=SUC.map(s=>{const k=stats(s);const mm=M[s.id],c=ST[s.id].cells;let total=0,p=0;for(const d in c)c[d].forEach(pl=>{total++;if((mm[pl.r]||{}).k==='p')p++});
+  return `<tr><td><button data-t="${s.id}">${esc(s.n)}</button></td><td>${k.prog} de ${s.z.length}</td><td>${total}</td><td>${p}</td><td>${prodRows(s).length}</td></tr>`}).join('');
+  return `<div class="scroll"><table class="res"><thead><tr><th>Sucursal</th><th>Zonas programadas</th><th>Píldoras asignadas</th><th>Producción asignada</th><th>Producción en nómina</th></tr></thead><tbody>${rows}</tbody></table></div>`};
+ let body='';
+ if(repView==='semana'){
+  const rows=WEEKS.map(w=>{let total=0,p=0;for(let i=0;i<6;i++){const o=bd[add(w,i)];if(o){total+=o.total;p+=o.p||0}}
+   const sal=SUC.filter(s=>wkm(s.id,w)!=='salon').map(s=>s.n);
+   return `<tr><td><b>${wlabel(w)}</b></td><td>${fd(w)} – ${fd(add(w,5))}</td><td>${total}</td><td>${p}</td><td>${sal.length?esc(sal.join(', ')):'—'}</td></tr>`}).join('');
+  body=`<div class="scroll"><table class="res"><thead><tr><th>Semana</th><th>Fechas</th><th>Píldoras asignadas</th><th>Producción asignada</th><th>Sucursales de salida</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+ }else if(repView==='mes'){
+  const groups=[];let key=null;for(const w of WEEKS){const dt=pd(w),k=dt.getFullYear()+'-'+dt.getMonth();if(k!==key){groups.push({y:dt.getFullYear(),m:dt.getMonth(),weeks:[]});key=k}groups[groups.length-1].weeks.push(w)}
+  const rows=groups.map(g=>{let total=0,p=0,salc=0;g.weeks.forEach(w=>{for(let i=0;i<6;i++){const o=bd[add(w,i)];if(o){total+=o.total;p+=o.p||0}}salc+=SUC.filter(s=>wkm(s.id,w)!=='salon').length});
+   return `<tr><td><b>${MESL[g.m]} ${g.y}</b></td><td>${g.weeks.length}</td><td>${total}</td><td>${p}</td><td>${salc}</td></tr>`}).join('');
+  body=`<div class="scroll"><table class="res"><thead><tr><th>Mes</th><th>Semanas</th><th>Píldoras asignadas</th><th>Producción asignada</th><th>Semanas-sucursal en salida</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+ }else if(repView==='dia'){
+  const days=[];for(const w of WEEKS)for(let i=0;i<6;i++)days.push(add(w,i));
+  const rows=days.map(d=>{const o=bd[d]||{total:0,z:0,p:0};const salc=SUC.filter(s=>isSal(s.id,d)).length;
+   return `<tr><td>${DIAS[(pd(d).getDay()+6)%7]} ${fd(d)}</td><td>${salc}</td><td>${o.total}</td><td>${o.z||0}</td><td>${o.p||0}</td></tr>`}).join('');
+  body=`<div class="tall"><table class="dt"><thead><tr><th>Día</th><th>Sucursales en salida</th><th>Píldoras totales</th><th>Zonas</th><th>Producción</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+ }else if(repView==='sucursal'){body=sucTable()}
+ else{
+  const dates=Object.keys(bd);let total=0,p=0;dates.forEach(d=>{total+=bd[d].total;p+=bd[d].p||0});
+  const prodTotal=SUC.reduce((a,s)=>a+prodRows(s).length,0);
+  const diasSal=dates.filter(d=>SUC.some(s=>isSal(s.id,d))).length;
+  body=`<div class="top"><div class="kp"><b>Sucursales</b><span>${SUC.length}</span><small>con calendario activo</small></div><div class="kp o"><b>Píldoras asignadas</b><span>${total}</span><small>en todo el período</small></div><div class="kp g"><b>Días con salida asignada</b><span>${diasSal}</span><small>con al menos una sucursal</small></div><div class="kp"><b>Producción en nómina</b><span>${prodTotal}</span><small>${p} ya asignados</small></div></div>${sucTable()}`;
+ }
+ return `${sw}${body}`}
 document.getElementById('main').addEventListener('input',e=>{if(e.target.id==='nq')renderNom()});
 document.getElementById('main').addEventListener('change',e=>{if(e.target.id==='nf')renderNom()});
 document.getElementById('main').addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b){const k=b.dataset.copy;const t=k==='nom'?tsv([NOMH,...nomRows()]):k==='zon'?tsv([['Nro','Zona','Sucursal'],...DATA.zon]):tsv([['Sucursal','Gerente','Inicio','Fin','Días','Cubre'],...ORIG]);
@@ -370,6 +419,8 @@ applyTheme(theme);
 document.getElementById('themeBtn').addEventListener('click',()=>{theme=theme===null?'light':theme==='light'?'dark':null;applyTheme(theme);try{theme===null?localStorage.removeItem('theme'):localStorage.setItem('theme',theme)}catch(_){}});
 document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;cur=b.dataset.t;sel=null;tgt=null;render();try{localStorage.setItem('plan-tab',cur)}catch(_){}});
 main.addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t){cur=t.dataset.t;render();return}
+ const pr=e.target.closest('[data-prod]');if(pr){prodOpen[cur]=!prodOpen[cur];render();return}
+ const rb=e.target.closest('[data-rep]');if(rb){repView=rb.dataset.rep;render();return}
  const b=e.target.closest('.bar [data-a]');if(b){act(b.dataset.a);return}
  const p=e.target.closest('.pill');if(p){sel={r:p.dataset.r,u:p.dataset.u||null};const c=p.closest('.c');if(c)tgt=c.dataset.d;render();return}
  if(e.target.closest('.wsel'))return;const c=e.target.closest('.c');if(c){tgt=c.dataset.d;sel=null;render()}});
@@ -398,7 +449,7 @@ document.addEventListener('keydown',e=>{if(!isSuc(cur)||/INPUT|TEXTAREA|SELECT/.
  if(mod&&k==='c'){act(sel?'copy':'copyday');e.preventDefault()}else if(mod&&k==='x'){act('cut');e.preventDefault()}else if(mod&&k==='v'){act('paste');e.preventDefault()}else if(mod&&k==='z'){act('undo');e.preventDefault()}else if(k==='delete'||k==='backspace'){if(sel&&sel.u){act('del');e.preventDefault()}}else if(k==='escape'){sel=null;tgt=null;render()}});
 
 // ---- carga
-try{const t=localStorage.getItem('plan-tab');if(t&&(['resumen','vacaciones','datos'].includes(t)||isSuc(t)))cur=t}catch(_){}
+try{const t=localStorage.getItem('plan-tab');if(t&&(['resumen','vacaciones','datos','reporteria'].includes(t)||isSuc(t)))cur=t}catch(_){}
 try{const v=localStorage.getItem('plan-vacaciones');if(v)applyVac(JSON.parse(v))}catch(_){}
 try{const c=localStorage.getItem('plan-colores');if(c)applyColors(JSON.parse(c))}catch(_){}
 SUC.forEach(s=>{try{const v=localStorage.getItem('plan-'+s.id);if(v)ST[s.id]=JSON.parse(v)}catch(_){}});
