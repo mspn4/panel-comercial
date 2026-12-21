@@ -77,6 +77,21 @@ main{max-width:1400px;margin:0 auto;padding:24px 24px 60px}
 .repb i{font-style:normal;width:24px;height:24px;border-radius:50%;background:var(--surface);color:var(--mut);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
 .repb.on{border-color:var(--blue);color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,var(--card))}
 .repb.on i{background:var(--blue);color:#fff}
+.wknav{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.wknav>button{border:1px solid var(--line);background:var(--card);border-radius:8px;width:36px;height:36px;font-size:16px;color:var(--ink)}
+.wknav>button:hover{background:var(--surface)}
+.wknav>button:disabled{opacity:.4;cursor:default}
+.wknow{text-align:center;min-width:140px}
+.wknow b{display:block;font-family:'Lexend',Inter,sans-serif;font-size:15px}
+.wknow small{display:block;color:var(--mut);font-size:12px}
+.wksel{margin-left:auto;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 10px;font-size:13px}
+.wkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.wkcard h2{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wkcard h2 button{border:0;background:none;color:var(--blue);font-weight:600;padding:0;text-align:left;text-decoration:underline;text-underline-offset:2px;font-size:15px}
+.wkcard .ps:first-of-type{margin-bottom:8px}
+.bd{font-size:11px;font-weight:600;color:var(--mut);background:var(--surface);border-radius:9999px;padding:2px 10px}
+.bd.on{color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,var(--surface))}
+.pill.ro{cursor:default;pointer-events:none}
 </style>
 <style>
 .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:9999px;font-size:13px;font-weight:500;line-height:1.25;cursor:grab;user-select:none;border:1px solid transparent;max-width:100%}
@@ -279,6 +294,7 @@ const inV=(s,v)=>v&&v.f&&s>=v.f&&s<=v.t;
 
 // semanas: lunes 14/12/26 a 17/5/27
 const WEEKS=[];for(let m='2026-12-14';m<='2027-05-17';m=add(m,7))WEEKS.push(m);
+function curWeekStart(){const t=ds(new Date());let w=WEEKS[0];for(const x of WEEKS){if(x<=t)w=x;else break}return w}
 const SALW=new Set(SLOTS.map(s=>add(s,-1)));
 function wlabel(mon){const d=pd(mon);const out=[];const sun=pd(add(mon,6));
  // semana N del mes: S1 es la que contiene el día 1
@@ -295,6 +311,10 @@ function masters(s){const m={};s.z.forEach(([n,t])=>m['z'+n]={k:'z',t,i:'Zona '+
  return m}
 function defWk(){const o={};WEEKS.forEach(w=>o[w]=SALW.has(w)?'3':'salon');return o}
 function wkm(id,w){const st=ST[id];if(!st.wk)st.wk=defWk();return st.wk[w]||'salon'}
+function weekTeam(s,w){const m=M[s.id],st=ST[s.id],seen=new Set(),zonas=[],gente=[];
+ for(let i=0;i<6;i++)(st.cells[add(w,i)]||[]).forEach(p=>{if(seen.has(p.r))return;seen.add(p.r);const x=m[p.r];if(!x)return;
+  if(x.k==='z')zonas.push(x);else if(x.k!=='t')gente.push(x)});
+ return{zonas,gente}}
 function isSal(id,d){const dt=pd(d),dow=(dt.getDay()+6)%7;const w=add(d,-dow);const m=wkm(id,w);return m==='3'?dow>=1&&dow<=3:m==='2'?dow>=2&&dow<=3:false}
 function defState(s){const cells={};s.z.forEach(([n],i)=>{const t=SLOTS[i];if(!t)return;for(let k=0;k<3;k++){const d=add(t,k);(cells[d]=cells[d]||[]).push({u:uid(),r:'z'+n})}});return{cells,wk:defWk(),notes:{},tasks:[],taskArchive:{}}}
 function stNotes(id){return ST[id].notes||(ST[id].notes={})}
@@ -305,7 +325,7 @@ let seq=0;const uid=()=>Date.now().toString(36)+(seq++).toString(36);
 const ST={},HIST={},M={};SUC.forEach(s=>{ST[s.id]=defState(s);HIST[s.id]=[]});
 rebuildProdArchive();
 SUC.forEach(s=>M[s.id]=masters(s));
-let cur='resumen',sel=null,tgt=null,clip=null,db=null,remote=false,prodOpen={},taskOpen={},repView='semana',gerSuc=null,autenticado=false;
+let cur='resumen',sel=null,tgt=null,clip=null,db=null,remote=false,prodOpen={},taskOpen={},repView='semana',repWeek=null,gerSuc=null,autenticado=false;
 let COLORS={cells:{},rows:{}},colorTarget=null;
 function colorsJSON(){return JSON.stringify(COLORS)}
 function applyColors(o){COLORS=o&&typeof o==='object'?{cells:o.cells||{},rows:o.rows||{}}:{cells:{},rows:{}}}
@@ -414,10 +434,14 @@ function reporteria(){
   return `<div class="scroll"><table class="res"><thead><tr><th>Sucursal</th><th>Zonas programadas</th><th>Píldoras asignadas</th><th>Producción asignada</th><th>Producción en nómina</th></tr></thead><tbody>${rows}</tbody></table></div>`};
  let body='';
  if(repView==='semana'){
-  const rows=WEEKS.map(w=>{let total=0,p=0;for(let i=0;i<6;i++){const o=bd[add(w,i)];if(o){total+=o.total;p+=o.p||0}}
-   const sal=SUC.filter(s=>wkm(s.id,w)!=='salon').map(s=>s.n);
-   return `<tr><td><b>${wlabel(w)}</b></td><td>${fd(w)} – ${fd(add(w,5))}</td><td>${total}</td><td>${p}</td><td>${sal.length?esc(sal.join(', ')):'—'}</td></tr>`}).join('');
-  body=`<div class="scroll"><table class="res"><thead><tr><th>Semana</th><th>Fechas</th><th>Píldoras asignadas</th><th>Producción asignada</th><th>Sucursales de salida</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  if(!repWeek||!WEEKS.includes(repWeek))repWeek=curWeekStart();
+  const idx=WEEKS.indexOf(repWeek);
+  const nav=`<div class="wknav"><button data-repwk="prev" ${idx<=0?'disabled':''} aria-label="Semana anterior">‹</button><div class="wknow"><b>${wlabel(repWeek)}</b><small>${fd(repWeek)} – ${fd(add(repWeek,5))}</small></div><button data-repwk="next" ${idx>=WEEKS.length-1?'disabled':''} aria-label="Semana siguiente">›</button><select class="wksel" data-repwksel="1" aria-label="Elegir semana">${WEEKS.map(w=>`<option value="${w}"${w===repWeek?' selected':''}>${wlabel(w)} · ${fd(w)}</option>`).join('')}</select></div>`;
+  const cards=SUC.map(s=>{const salida=wkm(s.id,repWeek)!=='salon';const{zonas,gente}=weekTeam(s,repWeek);
+   const zonasHtml=zonas.length?zonas.map(z=>`<span class="pill z ro">${esc(z.i)} <i>${esc(z.t)}</i></span>`).join(''):`<span class="note">${salida?'Semana de salida, sin zona ubicada todavía':'Sin zona (semana de salón)'}</span>`;
+   const genteHtml=gente.length?gente.map(g=>`<span class="pill ${g.k} ro">${esc(g.t)} <i>${esc(g.i)}</i></span>`).join(''):'<span class="note">Sin personas asignadas</span>';
+   return `<div class="box wkcard"><h2><button data-t="${s.id}">${esc(s.n)}</button><span class="bd${salida?' on':''}">${salida?'Salida':'Salón'}</span></h2><div class="ps">${zonasHtml}</div><div class="ps">${genteHtml}</div></div>`}).join('');
+  body=`${nav}<div class="wkgrid">${cards}</div>`;
  }else if(repView==='mes'){
   const groups=[];let key=null;for(const w of WEEKS){const dt=pd(w),k=dt.getFullYear()+'-'+dt.getMonth();if(k!==key){groups.push({y:dt.getFullYear(),m:dt.getMonth(),weeks:[]});key=k}groups[groups.length-1].weeks.push(w)}
   const rows=groups.map(g=>{let total=0,p=0,salc=0;g.weeks.forEach(w=>{for(let i=0;i<6;i++){const o=bd[add(w,i)];if(o){total+=o.total;p+=o.p||0}}salc+=SUC.filter(s=>wkm(s.id,w)!=='salon').length});
@@ -546,12 +570,14 @@ main.addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t){cur
  const dt=e.target.closest('[data-deltask]');if(dt&&isSuc(cur)){const id=dt.dataset.deltask,arr=stTasks(cur),idx=arr.findIndex(t=>String(t.id)===id);if(idx>=0){arr.splice(idx,1);changed(cur)}return}
  const at=e.target.closest('[data-addtask]');if(at&&isSuc(cur)){const inp=document.getElementById('taskNew'),txt=(inp.value||'').trim();if(!txt)return;const id=uid();stTasks(cur).push({id,text:txt});stTaskArchive(cur)[id]=txt;M[cur]=masters(SUC.find(s=>s.id===cur));changed(cur);return}
  const rb=e.target.closest('[data-rep]');if(rb){repView=rb.dataset.rep;render();return}
+ const wk=e.target.closest('[data-repwk]');if(wk){const idx=WEEKS.indexOf(repWeek)+(wk.dataset.repwk==='next'?1:-1);if(idx>=0&&idx<WEEKS.length)repWeek=WEEKS[idx];render();return}
  const b=e.target.closest('.bar [data-a]');if(b){act(b.dataset.a);return}
  const p=e.target.closest('.pill');if(p){
   if(p.dataset.pal&&tgt&&isSuc(cur)){const id=cur;snap(id);addP(tgt,p.dataset.r);changed(id);return}
   sel={r:p.dataset.r,u:p.dataset.u||null};const c=p.closest('.c');if(c)tgt=c.dataset.d;render();return}
  if(e.target.closest('.wsel')||e.target.closest('.daynote'))return;const c=e.target.closest('.c');if(c){tgt=c.dataset.d;sel=null;render()}});
 main.addEventListener('change',e=>{const vi=e.target.closest('.vin');if(vi){vacEdit(vi);return}
+ const rws=e.target.closest('.wksel');if(rws){repWeek=rws.value;render();return}
  const dn=e.target.closest('.daynote');if(dn&&isSuc(cur)){const id=cur,d=dn.dataset.d,val=dn.value.trim();snap(id);if(val)stNotes(id)[d]=val;else delete stNotes(id)[d];changed(id);return}
  const w=e.target.closest('.wsel');if(!w||!isSuc(cur))return;const id=cur,wk=w.dataset.w,old=wkm(id,wk),nv=w.value;if(old===nv)return;snap(id);ST[id].wk[wk]=nv;const tue=add(wk,1),wed=add(wk,2),C=ST[id].cells;
  if(old==='3'&&nv==='2'&&C[tue]){const keep=new Set((C[wed]||[]).map(p=>p.r));C[tue]=C[tue].filter(p=>!(p.r[0]==='z'&&keep.has(p.r)));if(!C[tue].length)delete C[tue]}
