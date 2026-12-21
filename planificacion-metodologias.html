@@ -113,9 +113,9 @@ main{max-width:1400px;margin:0 auto;padding:24px 24px 60px}
 .clip{font-size:13px;color:var(--blue);font-weight:600}
 .c{background:var(--card);border:1px solid var(--line);border-radius:6px;min-height:84px;padding:6px;display:flex;flex-direction:column;gap:4px;align-items:flex-start;position:relative;box-shadow:var(--shadow-sm)}
 .c .d{font-size:11px;font-weight:600;color:var(--mut)}
-.c .daynote{border:0;border-top:1px dashed var(--line);background:transparent;color:var(--ink);font:inherit;font-size:11px;padding:3px 0 0;width:100%;margin-top:auto}
+.c .daynote{border:0;border-bottom:1px dashed var(--line);background:transparent;color:var(--ink);font:inherit;font-size:11px;padding:0 0 3px;width:100%}
 .c .daynote::placeholder{color:var(--mut);opacity:.7}
-.c .daynote:focus{outline:none;border-top-color:var(--blue)}
+.c .daynote:focus{outline:none;border-bottom-color:var(--blue)}
 .c.sal{background:var(--sal);border-color:color-mix(in srgb,var(--or) 35%,var(--line))}
 .c.emp{background:var(--emp);border-color:var(--line)}
 .c.emp.hol{background:repeating-linear-gradient(135deg,var(--emp) 0 8px,var(--redbg) 8px 16px)}
@@ -347,7 +347,7 @@ function sucView(s){const k=stats(s),m=M[s.id],v=s.vac,st=ST[s.id];const ov=over
   for(let i=0;i<6;i++){const d=add(w,i);const h=HOL[d];const vac=inV(d,v);const ps=(st.cells[d]||[]).map(p=>m[p.r]?pillH(m[p.r],p.r,p.u,clip&&clip.cut&&clip.u===p.u?' cut':''):'').join('');
    const salDay=isSal(s.id,d),emp=!(st.cells[d]||[]).length;
    const note=stNotes(s.id)[d]||'';
-   const mk=COLORS.cells[s.id+'|'+d];cal+=`<div class="c${salDay?' sal':''}${emp?' emp':''}${h?' hol':''}${vac?' vac':''}${tgt===d?' tgt':''}${mk?' mk'+mk:''}" data-d="${d}"><span class="d">${pd(d).getDate()} ${MES[pd(d).getMonth()]}</span>${h?`<span class="ht">${esc(h)}</span>`:''}${vac&&i===0||vac&&d===v.f?`<span class="tag">Vacaciones · cubre ${esc(v.c)}</span>`:''}${ps}<input class="daynote" data-d="${d}" value="${esc(note)}" placeholder="Nota…"></div>`}}
+   const mk=COLORS.cells[s.id+'|'+d];cal+=`<div class="c${salDay?' sal':''}${emp?' emp':''}${h?' hol':''}${vac?' vac':''}${tgt===d?' tgt':''}${mk?' mk'+mk:''}" data-d="${d}"><span class="d">${pd(d).getDate()} ${MES[pd(d).getMonth()]}</span>${h?`<span class="ht">${esc(h)}</span>`:''}${vac&&i===0||vac&&d===v.f?`<span class="tag">Vacaciones · cubre ${esc(v.c)}</span>`:''}<input class="daynote" data-d="${d}" value="${esc(note)}" placeholder="Nota…">${ps}</div>`}}
  const vtxt=v.f?`<b>Vacaciones del gerente:</b> ${fd(v.f)} al ${fd(v.t)} · cubre <b>${esc(v.c)}</b> (${esc(v.cr)})<span class="st ${v.s}">${STL[v.s]}</span>`:`<b>Vacaciones del gerente:</b> ${esc(v.note)}`;
  return `${ov.map(o=>`<div class="warn">${esc(o.n)} también cubre ${esc(o.a.id===s.id?o.b.n:o.a.n)} del ${fd(o.f)} al ${fd(o.t)}: hay que definir quién cubre esos días.</div>`).join('')}
  <div class="top"><div class="kp"><b>Gerente</b><span style="font-size:17px">${esc(s.ger)}</span><small>${s.lid.length?s.lid.length+' líder'+(s.lid.length>1?'es':'')+' comercial'+(s.lid.length>1?'es':''):'Sin líder comercial en nómina'}</small></div>
@@ -547,7 +547,9 @@ main.addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t){cur
  const at=e.target.closest('[data-addtask]');if(at&&isSuc(cur)){const inp=document.getElementById('taskNew'),txt=(inp.value||'').trim();if(!txt)return;const id=uid();stTasks(cur).push({id,text:txt});stTaskArchive(cur)[id]=txt;M[cur]=masters(SUC.find(s=>s.id===cur));changed(cur);return}
  const rb=e.target.closest('[data-rep]');if(rb){repView=rb.dataset.rep;render();return}
  const b=e.target.closest('.bar [data-a]');if(b){act(b.dataset.a);return}
- const p=e.target.closest('.pill');if(p){sel={r:p.dataset.r,u:p.dataset.u||null};const c=p.closest('.c');if(c)tgt=c.dataset.d;render();return}
+ const p=e.target.closest('.pill');if(p){
+  if(p.dataset.pal&&tgt&&isSuc(cur)){const id=cur;snap(id);addP(tgt,p.dataset.r);changed(id);return}
+  sel={r:p.dataset.r,u:p.dataset.u||null};const c=p.closest('.c');if(c)tgt=c.dataset.d;render();return}
  if(e.target.closest('.wsel')||e.target.closest('.daynote'))return;const c=e.target.closest('.c');if(c){tgt=c.dataset.d;sel=null;render()}});
 main.addEventListener('change',e=>{const vi=e.target.closest('.vin');if(vi){vacEdit(vi);return}
  const dn=e.target.closest('.daynote');if(dn&&isSuc(cur)){const id=cur,d=dn.dataset.d,val=dn.value.trim();snap(id);if(val)stNotes(id)[d]=val;else delete stNotes(id)[d];changed(id);return}
