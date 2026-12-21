@@ -208,6 +208,11 @@ main{max-width:1400px;margin:0 auto;padding:24px 24px 60px}
 .dsec h2 button:hover,.vbar button:hover{background:var(--surface);color:var(--ink)}
 .dsec h2 small{font-size:13px;color:var(--mut);font-weight:400}
 .dfil{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.dfil>*{flex:1 1 220px}
+.tpfrow{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tpf{border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:9999px;padding:5px 12px;font-size:12px;font-weight:600;min-height:32px}
+.tpf:hover{background:var(--surface)}
+.tpf.on{border-color:var(--blue);color:var(--blue);background:color-mix(in srgb,var(--blue) 8%,var(--card))}
+.tpf.tpfclear{color:var(--red);border-style:dashed}
 .tall{max-height:520px;overflow:auto;border:1px solid var(--line);border-radius:var(--radius)}
 .vbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.vbar span{color:var(--mut);font-size:13px}
 </style>
@@ -426,12 +431,17 @@ function vacEdit(el){const tr=el.closest('tr');const s=SUC.find(x=>x.id===tr.dat
 // ---- datos
 function tsv(rows){return rows.map(r=>r.map(x=>String(x??'').replace(/[\t\n]/g,' ')).join('\t')).join('\n')}
 const NOMH=['Nombre','Apellido','Área','Tarea','Fecha de alta','Cód. vendedor','Legajo','Teléfono'];
+let nomTipos=new Set();
 function nomRows(){const a=(document.getElementById('nf')||{}).value||'',q=((document.getElementById('nq')||{}).value||'').toLowerCase();
- return DATA.nom.filter(r=>(!a||r[2]===a)&&(!q||(r.join(' ').toLowerCase().includes(q))))}
+ return DATA.nom.filter(r=>(!a||r[2]===a)&&(!nomTipos.size||nomTipos.has(r[3]))&&(!q||(r.join(' ').toLowerCase().includes(q))))
+  .sort((x,y)=>tc(x[1]).localeCompare(tc(y[1]),'es')||tc(x[0]).localeCompare(tc(y[0]),'es'))}
 function renderNom(){const b=document.getElementById('nb');if(!b)return;const rs=nomRows();b.innerHTML=rs.map(r=>`<tr><td>${esc(tc(r[1]))}, ${esc(tc(r[0]))}</td><td>${esc(tc(r[2]))}</td><td>${esc(tc(r[3]))}</td><td>${r[4]?fd(r[4])+' '+r[4].slice(0,4):''}</td><td>${esc(r[5]??'')}</td><td>${esc(r[6]??'')}</td><td>${esc(r[7]??'')}</td></tr>`).join('');document.getElementById('nc').textContent=rs.length+' personas'}
 function datosView(){const areas=[...new Set(DATA.nom.map(r=>r[2]))].sort();
+ const tipos=[...new Set(DATA.nom.map(r=>r[3]))].sort();
+ const tipoPills=`<div class="tpfrow">${tipos.map(t=>`<button type="button" class="tpf${nomTipos.has(t)?' on':''}" data-tipo="${esc(t)}">${esc(tc(t))}</button>`).join('')}${nomTipos.size?'<button type="button" class="tpf tpfclear" data-tipo="__clear">Limpiar</button>':''}</div>`;
  return `<section class="dsec"><h2>Nómina al 15 de diciembre <small id="nc"></small><button data-copy="nom">Copiar para Excel</button></h2>
  <div class="dfil"><select id="nf" class="dsel" aria-label="Filtrar por área"><option value="">Todas las áreas</option>${areas.map(a=>`<option>${esc(a)}</option>`).join('')}</select><input id="nq" class="dq" type="search" placeholder="Buscar nombre, tarea, legajo…" aria-label="Buscar en la nómina"></div>
+ ${tipoPills}
  <div class="tall"><table class="dt"><thead><tr><th>Apellido y nombre</th><th>Área</th><th>Tarea</th><th>Alta</th><th>Cód. vend.</th><th>Legajo</th><th>Teléfono</th></tr></thead><tbody id="nb"></tbody></table></div></section>
  <section class="dsec"><h2>Zonas M&amp;A 2026 <small>${DATA.zon.length} zonas</small><button data-copy="zon">Copiar para Excel</button></h2>
  <div class="tall"><table class="dt"><thead><tr><th>Nro</th><th>Zona</th><th>Sucursal</th></tr></thead><tbody>${DATA.zon.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></div></section>
@@ -482,7 +492,8 @@ document.getElementById('main').addEventListener('input',e=>{if(e.target.id==='n
 document.getElementById('main').addEventListener('change',e=>{if(e.target.id==='nf')renderNom()});
 document.getElementById('main').addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b){const k=b.dataset.copy;const t=k==='nom'?tsv([NOMH,...nomRows()]):k==='zon'?tsv([['Nro','Zona','Sucursal'],...DATA.zon]):tsv([['Sucursal','Gerente','Inicio','Fin','Días','Cubre'],...ORIG]);
  navigator.clipboard.writeText(t).then(()=>{b.textContent='Copiado';setTimeout(()=>b.textContent='Copiar para Excel',1500)},()=>{b.textContent='No se pudo copiar'});return}
- const v=e.target.closest('[data-va=reset]');if(v){SUC.forEach(s=>{s.vac=JSON.parse(VAC0[s.id]);M[s.id]=masters(s)});render();save('vacaciones')}});
+ const v=e.target.closest('[data-va=reset]');if(v){SUC.forEach(s=>{s.vac=JSON.parse(VAC0[s.id]);M[s.id]=masters(s)});render();save('vacaciones')}
+ const tp=e.target.closest('[data-tipo]');if(tp){const t=tp.dataset.tipo;if(t==='__clear')nomTipos.clear();else if(nomTipos.has(t))nomTipos.delete(t);else nomTipos.add(t);render()}});
 
 // ---- cambios y guardado
 function snap(id){HIST[id].push(JSON.stringify(ST[id]));if(HIST[id].length>60)HIST[id].shift()}
