@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
-:root{color-scheme:light dark;--radius:12px;--bg:light-dark(#F8FAFC,#0B1220);--card:light-dark(#FFFFFF,#111827);--surface:light-dark(#F1F5FD,#1E293B);--ink:light-dark(#0F172A,#F1F5F9);--mut:light-dark(#64748B,#94A3B8);--line:light-dark(#E4ECFC,#334155);--line2:light-dark(#C7D7F5,#475569);--blue:light-dark(#2563EB,#60A5FA);--bluebg:light-dark(#EAF1FE,#1E3A5F);--or:light-dark(#D97706,#FBBF24);--orbg:light-dark(#FEF3C7,#3F2D06);--orink:light-dark(#92400E,#FCD34D);--gr:light-dark(#059669,#34D399);--grbg:light-dark(#ECFDF5,#064E3B);--vi:light-dark(#7C3AED,#C4B5FD);--vibg:light-dark(#F3E8FF,#2E1F4D);--red:light-dark(#DC2626,#F87171);--redbg:light-dark(#FEF2F2,#3F1818);--sal:light-dark(#FFFBEB,#3F2D06);--emp:light-dark(#EAF1FE,#1E3A5F);--shadow-sm:light-dark(0 1px 2px rgba(15,23,42,.04),0 1px 2px rgba(0,0,0,.4)),light-dark(0 1px 1px rgba(15,23,42,.03),0 1px 1px rgba(0,0,0,.3));--shadow-md:light-dark(0 2px 6px rgba(15,23,42,.06),0 2px 6px rgba(0,0,0,.45)),light-dark(0 1px 2px rgba(15,23,42,.04),0 1px 2px rgba(0,0,0,.3));--shadow-lg:light-dark(0 8px 20px rgba(15,23,42,.08),0 8px 20px rgba(0,0,0,.5)),light-dark(0 2px 6px rgba(15,23,42,.05),0 2px 6px rgba(0,0,0,.35));--shadow-overlay:light-dark(0 16px 36px rgba(15,23,42,.12),0 16px 36px rgba(0,0,0,.6));--shadow-alert:var(--shadow-lg);--mk1:light-dark(#EAB308,#CA8A04);--mk1bg:light-dark(#FEF9C3,#422006);--mk2:light-dark(#DB2777,#BE185D);--mk2bg:light-dark(#FCE7F3,#4A0E2A);--mk3:light-dark(#0891B2,#0E7490);--mk3bg:light-dark(#CFFAFE,#083344);--mk4:light-dark(#4F46E5,#4338CA);--mk4bg:light-dark(#E0E7FF,#1E1B4B);--mk5bg:#FFFFFF}
+:root{color-scheme:light dark;--radius:12px;--bg:light-dark(#F8FAFC,#0B1220);--card:light-dark(#FFFFFF,#111827);--surface:light-dark(#F1F5FD,#1E293B);--ink:light-dark(#0F172A,#F1F5F9);--mut:light-dark(#64748B,#94A3B8);--line:light-dark(#E4ECFC,#334155);--line2:light-dark(#C7D7F5,#475569);--blue:light-dark(#2563EB,#60A5FA);--bluebg:light-dark(#EAF1FE,#1E3A5F);--or:light-dark(#D97706,#FBBF24);--orbg:light-dark(#FEF3C7,#3F2D06);--orink:light-dark(#92400E,#FCD34D);--gr:light-dark(#059669,#34D399);--grbg:light-dark(#ECFDF5,#064E3B);--vi:light-dark(#7C3AED,#C4B5FD);--vibg:light-dark(#F3E8FF,#2E1F4D);--red:light-dark(#DC2626,#F87171);--redbg:light-dark(#FEF2F2,#3F1818);--sal:light-dark(#FFFBEB,#3F2D06);--emp:light-dark(#EAF1FE,#1E3A5F);--shadow-sm:light-dark(0 1px 2px rgba(15,23,42,.04),0 1px 2px rgba(0,0,0,.4)),light-dark(0 1px 1px rgba(15,23,42,.03),0 1px 1px rgba(0,0,0,.3));--shadow-md:light-dark(0 2px 6px rgba(15,23,42,.06),0 2px 6px rgba(0,0,0,.45)),light-dark(0 1px 2px rgba(15,23,42,.04),0 1px 2px rgba(0,0,0,.3));--shadow-lg:light-dark(0 8px 20px rgba(15,23,42,.08),0 8px 20px rgba(0,0,0,.5)),light-dark(0 2px 6px rgba(15,23,42,.05),0 2px 6px rgba(0,0,0,.35));--shadow-overlay:light-dark(0 16px 36px rgba(15,23,42,.12),0 16px 36px rgba(0,0,0,.6));--shadow-alert:var(--shadow-lg);--mk1:light-dark(#EAB308,#CA8A04);--mk1bg:light-dark(#FEF9C3,#422006);--mk2:light-dark(#DB2777,#BE185D);--mk2bg:light-dark(#FCE7F3,#4A0E2A);--mk3:light-dark(#0891B2,#0E7490);--mk3bg:light-dark(#CFFAFE,#083344);--mk4:light-dark(#4F46E5,#4338CA);--mk4bg:light-dark(#E0E7FF,#1E1B4B);--mk5bg:#FFFFFF;--zona:light-dark(#0D9488,#2DD4BF)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.57 'Source Sans 3',ui-sans-serif,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
@@ -91,10 +91,25 @@ main{max-width:1400px;margin:0 auto;padding:24px 24px 60px}
 @media (max-width:520px){.wkgrid{grid-template-columns:1fr}}
 .wkcard h2{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .wkcard h2 button{border:0;background:none;color:var(--blue);font-weight:600;padding:0;text-align:left;text-decoration:underline;text-underline-offset:2px;font-size:15px}
-.wkcard .ps:first-of-type{margin-bottom:8px}
 .bd{font-size:11px;font-weight:600;color:var(--mut);background:var(--surface);border-radius:9999px;padding:2px 10px}
 .bd.on{color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,var(--surface))}
 .pill.ro{cursor:default;pointer-events:none}
+.wk-list{display:flex;flex-direction:column;gap:4px}
+.wk-list+.wk-list{margin-top:10px}
+.wk-row{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:4px 8px;width:100%;padding:6px 10px;border-radius:8px;font-size:13px;line-height:1.3}
+.wk-main{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 6px;min-width:0;flex:1 1 120px}
+.wk-tag{font-size:11px;font-weight:700;white-space:nowrap}
+.wk-name{color:var(--ink);font-weight:500;min-width:0}
+.wk-date{flex:0 0 auto;background:var(--card);color:var(--ink);border:1px solid var(--line2);border-radius:6px;padding:2px 7px;font-size:11px;font-weight:700;white-space:nowrap}
+.wk-zona{background:color-mix(in srgb,var(--zona) 10%,var(--card));border:1px solid color-mix(in srgb,var(--zona) 26%,var(--line))}
+.wk-zona .wk-tag{color:var(--zona)}
+.wk-pers{background:var(--card);border:1px solid var(--line)}
+.wk-pers .wk-tag{border-radius:9999px;padding:1px 8px}
+.wk-g .wk-tag{background:var(--blue);color:#fff}
+.wk-l .wk-tag{background:color-mix(in srgb,var(--or) 16%,var(--card));color:var(--orink)}
+.wk-r .wk-tag{background:color-mix(in srgb,var(--vi) 16%,var(--card));color:var(--vi)}
+.wk-p .wk-tag{background:color-mix(in srgb,var(--gr) 16%,var(--card));color:var(--gr)}
+.wk-x .wk-tag{background:transparent;color:var(--mut);border:1px dashed var(--line2);border-radius:9999px;padding:1px 8px}
 </style>
 <style>
 .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:9999px;font-size:13px;font-weight:500;line-height:1.25;cursor:grab;user-select:none;border:1px solid transparent;max-width:100%}
@@ -111,7 +126,6 @@ main{max-width:1400px;margin:0 auto;padding:24px 24px 60px}
 .pill .pilldel:hover{opacity:1}
 .pill.sel{outline:2px solid var(--blue);outline-offset:1px}
 .pill .n{background:color-mix(in srgb,currentColor 15%,transparent);border-radius:9999px;padding:0 6px;font-size:11px}
-.pill .n.dchip{background:var(--card);color:var(--ink);border:1px solid var(--line2);font-weight:700;font-size:11.5px;padding:2px 8px}
 .pill.cut{opacity:.4}
 .vac{margin-top:8px;font-size:13px;color:var(--mut)}
 .vac b{color:var(--ink)}
@@ -470,9 +484,9 @@ function datosView(){const areas=[...new Set(DATA.nom.map(r=>r[2]))].sort();
 function reporteria(){
  const sw=`<div class="repsw">${[['semana','01','Por semana'],['mes','02','Por mes'],['dia','03','Por día'],['sucursal','04','Por sucursal'],['todas','05','Todas las sucursales']].map(([id,n,l])=>`<button class="repb${repView===id?' on':''}" data-rep="${id}"><i>${n}</i>${l}</button>`).join('')}</div>`;
  const card=(s,dias,badge,emptyMsg)=>{const{zonas,gente}=teamFor(s,dias);
-  const zonasHtml=zonas.length?zonas.map(z=>`<span class="pill z ro">${esc(z.x.i)} <i>${esc(z.x.t)}</i><span class="n dchip">${esc(fmtDias(z.dias))}</span></span>`).join(''):`<span class="note">${emptyMsg}</span>`;
-  const genteHtml=gente.length?gente.map(g=>`<span class="pill ${g.k} ro">${esc(g.t)} <i>${esc(g.i)}</i></span>`).join(''):'<span class="note">Sin personas asignadas</span>';
-  return `<div class="box wkcard"><h2><button data-t="${s.id}">${esc(s.n)}</button>${badge}</h2><div class="ps">${zonasHtml}</div><div class="ps">${genteHtml}</div></div>`};
+  const zonasHtml=zonas.length?zonas.map(z=>`<div class="wk-row wk-zona"><div class="wk-main"><span class="wk-tag">${esc(z.x.i)}</span><span class="wk-name">${esc(z.x.t)}</span></div><span class="wk-date">${esc(fmtDias(z.dias))}</span></div>`).join(''):`<div class="note">${emptyMsg}</div>`;
+  const genteHtml=gente.length?gente.map(g=>`<div class="wk-row wk-pers wk-${g.k}"><span class="wk-name">${esc(g.t)}</span><span class="wk-tag">${esc(g.i)}</span></div>`).join(''):'<div class="note">Sin personas asignadas</div>';
+  return `<div class="box wkcard"><h2><button data-t="${s.id}">${esc(s.n)}</button>${badge}</h2><div class="wk-list">${zonasHtml}</div><div class="wk-list">${genteHtml}</div></div>`};
  const grid=cards=>`<div class="wkgrid">${cards}</div>`;
  let body='';
  if(repView==='semana'){
