@@ -295,6 +295,10 @@ const inV=(s,v)=>v&&v.f&&s>=v.f&&s<=v.t;
 // semanas: lunes 14/12/26 a 17/5/27
 const WEEKS=[];for(let m='2026-12-14';m<='2027-05-17';m=add(m,7))WEEKS.push(m);
 function curWeekStart(){const t=ds(new Date());let w=WEEKS[0];for(const x of WEEKS){if(x<=t)w=x;else break}return w}
+const ALL_DAYS=[];for(const w of WEEKS)for(let i=0;i<6;i++)ALL_DAYS.push(add(w,i));
+function curDayStart(){const t=ds(new Date());let d=ALL_DAYS[0];for(const x of ALL_DAYS){if(x<=t)d=x;else break}return d}
+const MONTHGROUPS=[];{let key=null;for(const w of WEEKS){const dt=pd(w),k=dt.getFullYear()+'-'+dt.getMonth();if(k!==key){MONTHGROUPS.push({y:dt.getFullYear(),m:dt.getMonth(),weeks:[]});key=k}MONTHGROUPS[MONTHGROUPS.length-1].weeks.push(w)}}
+function curMonthIdx(){const cw=curWeekStart();const idx=MONTHGROUPS.findIndex(g=>g.weeks.includes(cw));return idx<0?0:idx}
 const SALW=new Set(SLOTS.map(s=>add(s,-1)));
 function wlabel(mon){const d=pd(mon);const out=[];const sun=pd(add(mon,6));
  // semana N del mes: S1 es la que contiene el día 1
@@ -311,10 +315,18 @@ function masters(s){const m={};s.z.forEach(([n,t])=>m['z'+n]={k:'z',t,i:'Zona '+
  return m}
 function defWk(){const o={};WEEKS.forEach(w=>o[w]=SALW.has(w)?'3':'salon');return o}
 function wkm(id,w){const st=ST[id];if(!st.wk)st.wk=defWk();return st.wk[w]||'salon'}
-function weekTeam(s,w){const m=M[s.id],st=ST[s.id],seen=new Set(),zonas=[],gente=[];
- for(let i=0;i<6;i++)(st.cells[add(w,i)]||[]).forEach(p=>{if(seen.has(p.r))return;seen.add(p.r);const x=m[p.r];if(!x)return;
-  if(x.k==='z')zonas.push(x);else if(x.k!=='t')gente.push(x)});
- return{zonas,gente}}
+function teamFor(s,dias){const m=M[s.id],st=ST[s.id],zMap=new Map(),seenP=new Set(),gente=[];
+ dias.forEach(d=>(st.cells[d]||[]).forEach(p=>{const x=m[p.r];if(!x)return;
+  if(x.k==='z'){if(!zMap.has(p.r))zMap.set(p.r,{x,dias:[]});zMap.get(p.r).dias.push(d)}
+  else if(x.k!=='t'&&!seenP.has(p.r)){seenP.add(p.r);gente.push(x)}}));
+ return{zonas:[...zMap.values()],gente}}
+function fmtDias(dias){const runs=[];let cur=[dias[0]];
+ for(let i=1;i<dias.length;i++){if(add(dias[i-1],1)===dias[i])cur.push(dias[i]);else{runs.push(cur);cur=[dias[i]]}}
+ runs.push(cur);
+ return runs.map(r=>{const a=pd(r[0]),b=pd(r[r.length-1]);const da=DIAS[(a.getDay()+6)%7],db=DIAS[(b.getDay()+6)%7];
+  if(r.length===1)return `${da} ${a.getDate()} ${MES[a.getMonth()]}`;
+  const sameMon=a.getMonth()===b.getMonth();
+  return `${da} ${a.getDate()}${sameMon?'':' '+MES[a.getMonth()]} – ${db} ${b.getDate()} ${MES[b.getMonth()]}`}).join(' · ')}
 function isSal(id,d){const dt=pd(d),dow=(dt.getDay()+6)%7;const w=add(d,-dow);const m=wkm(id,w);return m==='3'?dow>=1&&dow<=3:m==='2'?dow>=2&&dow<=3:false}
 function defState(s){const cells={};s.z.forEach(([n],i)=>{const t=SLOTS[i];if(!t)return;for(let k=0;k<3;k++){const d=add(t,k);(cells[d]=cells[d]||[]).push({u:uid(),r:'z'+n})}});return{cells,wk:defWk(),notes:{},tasks:[],taskArchive:{}}}
 function stNotes(id){return ST[id].notes||(ST[id].notes={})}
@@ -325,7 +337,7 @@ let seq=0;const uid=()=>Date.now().toString(36)+(seq++).toString(36);
 const ST={},HIST={},M={};SUC.forEach(s=>{ST[s.id]=defState(s);HIST[s.id]=[]});
 rebuildProdArchive();
 SUC.forEach(s=>M[s.id]=masters(s));
-let cur='resumen',sel=null,tgt=null,clip=null,db=null,remote=false,prodOpen={},taskOpen={},repView='semana',repWeek=null,gerSuc=null,autenticado=false;
+let cur='resumen',sel=null,tgt=null,clip=null,db=null,remote=false,prodOpen={},taskOpen={},repView='semana',repWeek=null,repMonth=null,repDay=null,gerSuc=null,autenticado=false;
 let COLORS={cells:{},rows:{}},colorTarget=null;
 function colorsJSON(){return JSON.stringify(COLORS)}
 function applyColors(o){COLORS=o&&typeof o==='object'?{cells:o.cells||{},rows:o.rows||{}}:{cells:{},rows:{}}}
@@ -427,37 +439,43 @@ function datosView(){const areas=[...new Set(DATA.nom.map(r=>r[2]))].sort();
  <div class="scroll"><table class="dt"><thead><tr><th>Sucursal</th><th>Gerente</th><th>Inicio</th><th>Fin</th><th>Días</th><th>Cubre</th></tr></thead><tbody>${ORIG.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>
  <p class="note">Sin números de documento: la nómina se cargó sin esa columna.</p>`}
 function reporteria(){
- const bd={};SUC.forEach(s=>{const mm=M[s.id],c=ST[s.id].cells;for(const d in c){const o=bd[d]||(bd[d]={total:0,z:0,p:0});c[d].forEach(pl=>{const k=mm[pl.r]?mm[pl.r].k:'x';o.total++;o[k]=(o[k]||0)+1})}});
  const sw=`<div class="repsw">${[['semana','01','Por semana'],['mes','02','Por mes'],['dia','03','Por día'],['sucursal','04','Por sucursal'],['todas','05','Todas las sucursales']].map(([id,n,l])=>`<button class="repb${repView===id?' on':''}" data-rep="${id}"><i>${n}</i>${l}</button>`).join('')}</div>`;
- const sucTable=()=>{const rows=SUC.map(s=>{const k=stats(s);const mm=M[s.id],c=ST[s.id].cells;let total=0,p=0;for(const d in c)c[d].forEach(pl=>{total++;if((mm[pl.r]||{}).k==='p')p++});
-  return `<tr><td><button data-t="${s.id}">${esc(s.n)}</button></td><td>${k.prog} de ${s.z.length}</td><td>${total}</td><td>${p}</td><td>${prodRows(s).length}</td></tr>`}).join('');
-  return `<div class="scroll"><table class="res"><thead><tr><th>Sucursal</th><th>Zonas programadas</th><th>Píldoras asignadas</th><th>Producción asignada</th><th>Producción en nómina</th></tr></thead><tbody>${rows}</tbody></table></div>`};
+ const card=(s,dias,badge,emptyMsg)=>{const{zonas,gente}=teamFor(s,dias);
+  const zonasHtml=zonas.length?zonas.map(z=>`<span class="pill z ro">${esc(z.x.i)} <i>${esc(z.x.t)}</i><span class="n">${esc(fmtDias(z.dias))}</span></span>`).join(''):`<span class="note">${emptyMsg}</span>`;
+  const genteHtml=gente.length?gente.map(g=>`<span class="pill ${g.k} ro">${esc(g.t)} <i>${esc(g.i)}</i></span>`).join(''):'<span class="note">Sin personas asignadas</span>';
+  return `<div class="box wkcard"><h2><button data-t="${s.id}">${esc(s.n)}</button>${badge}</h2><div class="ps">${zonasHtml}</div><div class="ps">${genteHtml}</div></div>`};
+ const grid=cards=>`<div class="wkgrid">${cards}</div>`;
  let body='';
  if(repView==='semana'){
   if(!repWeek||!WEEKS.includes(repWeek))repWeek=curWeekStart();
-  const idx=WEEKS.indexOf(repWeek);
+  const idx=WEEKS.indexOf(repWeek),dias=[0,1,2,3,4,5].map(i=>add(repWeek,i));
   const nav=`<div class="wknav"><button data-repwk="prev" ${idx<=0?'disabled':''} aria-label="Semana anterior">‹</button><div class="wknow"><b>${wlabel(repWeek)}</b><small>${fd(repWeek)} – ${fd(add(repWeek,5))}</small></div><button data-repwk="next" ${idx>=WEEKS.length-1?'disabled':''} aria-label="Semana siguiente">›</button><select class="wksel" data-repwksel="1" aria-label="Elegir semana">${WEEKS.map(w=>`<option value="${w}"${w===repWeek?' selected':''}>${wlabel(w)} · ${fd(w)}</option>`).join('')}</select></div>`;
-  const cards=SUC.map(s=>{const salida=wkm(s.id,repWeek)!=='salon';const{zonas,gente}=weekTeam(s,repWeek);
-   const zonasHtml=zonas.length?zonas.map(z=>`<span class="pill z ro">${esc(z.i)} <i>${esc(z.t)}</i></span>`).join(''):`<span class="note">${salida?'Semana de salida, sin zona ubicada todavía':'Sin zona (semana de salón)'}</span>`;
-   const genteHtml=gente.length?gente.map(g=>`<span class="pill ${g.k} ro">${esc(g.t)} <i>${esc(g.i)}</i></span>`).join(''):'<span class="note">Sin personas asignadas</span>';
-   return `<div class="box wkcard"><h2><button data-t="${s.id}">${esc(s.n)}</button><span class="bd${salida?' on':''}">${salida?'Salida':'Salón'}</span></h2><div class="ps">${zonasHtml}</div><div class="ps">${genteHtml}</div></div>`}).join('');
-  body=`${nav}<div class="wkgrid">${cards}</div>`;
+  const cards=SUC.map(s=>{const salida=wkm(s.id,repWeek)!=='salon';
+   return card(s,dias,`<span class="bd${salida?' on':''}">${salida?'Salida':'Salón'}</span>`,salida?'Semana de salida, sin zona ubicada todavía':'Sin zona (semana de salón)')}).join('');
+  body=`${nav}${grid(cards)}`;
  }else if(repView==='mes'){
-  const groups=[];let key=null;for(const w of WEEKS){const dt=pd(w),k=dt.getFullYear()+'-'+dt.getMonth();if(k!==key){groups.push({y:dt.getFullYear(),m:dt.getMonth(),weeks:[]});key=k}groups[groups.length-1].weeks.push(w)}
-  const rows=groups.map(g=>{let total=0,p=0,salc=0;g.weeks.forEach(w=>{for(let i=0;i<6;i++){const o=bd[add(w,i)];if(o){total+=o.total;p+=o.p||0}}salc+=SUC.filter(s=>wkm(s.id,w)!=='salon').length});
-   return `<tr><td><b>${MESL[g.m]} ${g.y}</b></td><td>${g.weeks.length}</td><td>${total}</td><td>${p}</td><td>${salc}</td></tr>`}).join('');
-  body=`<div class="scroll"><table class="res"><thead><tr><th>Mes</th><th>Semanas</th><th>Píldoras asignadas</th><th>Producción asignada</th><th>Semanas-sucursal en salida</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  const mi=(!repMonth&&repMonth!==0)?curMonthIdx():repMonth,gi=Math.min(Math.max(mi,0),MONTHGROUPS.length-1);repMonth=gi;
+  const g=MONTHGROUPS[gi],dias=g.weeks.flatMap(w=>[0,1,2,3,4,5].map(i=>add(w,i)));
+  const nav=`<div class="wknav"><button data-repmo="prev" ${gi<=0?'disabled':''} aria-label="Mes anterior">‹</button><div class="wknow"><b>${MESL[g.m]} ${g.y}</b><small>${g.weeks.length} semanas</small></div><button data-repmo="next" ${gi>=MONTHGROUPS.length-1?'disabled':''} aria-label="Mes siguiente">›</button><select class="wksel" data-repmosel="1" aria-label="Elegir mes">${MONTHGROUPS.map((x,i)=>`<option value="${i}"${i===gi?' selected':''}>${MESL[x.m]} ${x.y}</option>`).join('')}</select></div>`;
+  const cards=SUC.map(s=>{const{zonas}=teamFor(s,dias);const salDays=new Set(zonas.flatMap(z=>z.dias)).size;
+   return card(s,dias,`<span class="bd${salDays?' on':''}">${salDays?salDays+' días de salida':'Sin salidas'}</span>`,'Sin zona ubicada este mes')}).join('');
+  body=`${nav}${grid(cards)}`;
  }else if(repView==='dia'){
-  const days=[];for(const w of WEEKS)for(let i=0;i<6;i++)days.push(add(w,i));
-  const rows=days.map(d=>{const o=bd[d]||{total:0,z:0,p:0};const salc=SUC.filter(s=>isSal(s.id,d)).length;
-   return `<tr><td>${DIAS[(pd(d).getDay()+6)%7]} ${fd(d)}</td><td>${salc}</td><td>${o.total}</td><td>${o.z||0}</td><td>${o.p||0}</td></tr>`}).join('');
-  body=`<div class="tall"><table class="dt"><thead><tr><th>Día</th><th>Sucursales en salida</th><th>Píldoras totales</th><th>Zonas</th><th>Producción</th></tr></thead><tbody>${rows}</tbody></table></div>`;
- }else if(repView==='sucursal'){body=sucTable()}
- else{
-  const dates=Object.keys(bd);let total=0,p=0;dates.forEach(d=>{total+=bd[d].total;p+=bd[d].p||0});
+  if(!repDay||!ALL_DAYS.includes(repDay))repDay=curDayStart();
+  const idx=ALL_DAYS.indexOf(repDay),dias=[repDay];
+  const nav=`<div class="wknav"><button data-repdia="prev" ${idx<=0?'disabled':''} aria-label="Día anterior">‹</button><div class="wknow"><b>${DIAS[(pd(repDay).getDay()+6)%7]} ${fd(repDay)}</b></div><button data-repdia="next" ${idx>=ALL_DAYS.length-1?'disabled':''} aria-label="Día siguiente">›</button><select class="wksel" data-repdiasel="1" aria-label="Elegir día">${ALL_DAYS.map(d=>`<option value="${d}"${d===repDay?' selected':''}>${DIAS[(pd(d).getDay()+6)%7]} ${fd(d)}</option>`).join('')}</select></div>`;
+  const cards=SUC.map(s=>{const salida=isSal(s.id,repDay);
+   return card(s,dias,`<span class="bd${salida?' on':''}">${salida?'Salida':'Salón'}</span>`,salida?'Salida sin zona ubicada':'Sin zona este día')}).join('');
+  body=`${nav}${grid(cards)}`;
+ }else if(repView==='sucursal'){
+  const cards=SUC.map(s=>{const k=stats(s);return card(s,ALL_DAYS,`<span class="bd${k.prog?' on':''}">${k.prog} de ${s.z.length} zonas</span>`,'Sin zonas ubicadas')}).join('');
+  body=grid(cards);
+ }else{
   const prodTotal=SUC.reduce((a,s)=>a+prodRows(s).length,0);
-  const diasSal=dates.filter(d=>SUC.some(s=>isSal(s.id,d))).length;
-  body=`<div class="top"><div class="kp"><b>Sucursales</b><span>${SUC.length}</span><small>con calendario activo</small></div><div class="kp o"><b>Píldoras asignadas</b><span>${total}</span><small>en todo el período</small></div><div class="kp g"><b>Días con salida asignada</b><span>${diasSal}</span><small>con al menos una sucursal</small></div><div class="kp"><b>Producción en nómina</b><span>${prodTotal}</span><small>${p} ya asignados</small></div></div>${sucTable()}`;
+  const diasSal=ALL_DAYS.filter(d=>SUC.some(s=>isSal(s.id,d))).length;
+  const totalZ=SUC.reduce((a,s)=>a+stats(s).prog,0);
+  const cards=SUC.map(s=>{const k=stats(s);return card(s,ALL_DAYS,`<span class="bd${k.prog?' on':''}">${k.prog} de ${s.z.length} zonas</span>`,'Sin zonas ubicadas')}).join('');
+  body=`<div class="top"><div class="kp"><b>Sucursales</b><span>${SUC.length}</span><small>con calendario activo</small></div><div class="kp o"><b>Zonas ubicadas</b><span>${totalZ}</span><small>en todo el período</small></div><div class="kp g"><b>Días con salida asignada</b><span>${diasSal}</span><small>con al menos una sucursal</small></div><div class="kp"><b>Producción en nómina</b><span>${prodTotal}</span><small>empleados cargados</small></div></div>${grid(cards)}`;
  }
  return `${sw}${body}`}
 document.getElementById('main').addEventListener('input',e=>{if(e.target.id==='nq')renderNom()});
@@ -571,13 +589,17 @@ main.addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(t){cur
  const at=e.target.closest('[data-addtask]');if(at&&isSuc(cur)){const inp=document.getElementById('taskNew'),txt=(inp.value||'').trim();if(!txt)return;const id=uid();stTasks(cur).push({id,text:txt});stTaskArchive(cur)[id]=txt;M[cur]=masters(SUC.find(s=>s.id===cur));changed(cur);return}
  const rb=e.target.closest('[data-rep]');if(rb){repView=rb.dataset.rep;render();return}
  const wk=e.target.closest('[data-repwk]');if(wk){const idx=WEEKS.indexOf(repWeek)+(wk.dataset.repwk==='next'?1:-1);if(idx>=0&&idx<WEEKS.length)repWeek=WEEKS[idx];render();return}
+ const mo=e.target.closest('[data-repmo]');if(mo){const idx=repMonth+(mo.dataset.repmo==='next'?1:-1);if(idx>=0&&idx<MONTHGROUPS.length)repMonth=idx;render();return}
+ const di=e.target.closest('[data-repdia]');if(di){const idx=ALL_DAYS.indexOf(repDay)+(di.dataset.repdia==='next'?1:-1);if(idx>=0&&idx<ALL_DAYS.length)repDay=ALL_DAYS[idx];render();return}
  const b=e.target.closest('.bar [data-a]');if(b){act(b.dataset.a);return}
  const p=e.target.closest('.pill');if(p){
   if(p.dataset.pal&&tgt&&isSuc(cur)){const id=cur;snap(id);addP(tgt,p.dataset.r);changed(id);return}
   sel={r:p.dataset.r,u:p.dataset.u||null};const c=p.closest('.c');if(c)tgt=c.dataset.d;render();return}
  if(e.target.closest('.wsel')||e.target.closest('.daynote'))return;const c=e.target.closest('.c');if(c){tgt=c.dataset.d;sel=null;render()}});
 main.addEventListener('change',e=>{const vi=e.target.closest('.vin');if(vi){vacEdit(vi);return}
- const rws=e.target.closest('.wksel');if(rws){repWeek=rws.value;render();return}
+ const rws=e.target.closest('[data-repwksel]');if(rws){repWeek=rws.value;render();return}
+ const rms=e.target.closest('[data-repmosel]');if(rms){repMonth=Number(rms.value);render();return}
+ const rds=e.target.closest('[data-repdiasel]');if(rds){repDay=rds.value;render();return}
  const dn=e.target.closest('.daynote');if(dn&&isSuc(cur)){const id=cur,d=dn.dataset.d,val=dn.value.trim();snap(id);if(val)stNotes(id)[d]=val;else delete stNotes(id)[d];changed(id);return}
  const w=e.target.closest('.wsel');if(!w||!isSuc(cur))return;const id=cur,wk=w.dataset.w,old=wkm(id,wk),nv=w.value;if(old===nv)return;snap(id);ST[id].wk[wk]=nv;const tue=add(wk,1),wed=add(wk,2),C=ST[id].cells;
  if(old==='3'&&nv==='2'&&C[tue]){const keep=new Set((C[wed]||[]).map(p=>p.r));C[tue]=C[tue].filter(p=>!(p.r[0]==='z'&&keep.has(p.r)));if(!C[tue].length)delete C[tue]}
