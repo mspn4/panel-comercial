@@ -514,6 +514,11 @@ function nomRowsFromSheet(aoa){
  const iNom=idx('nombre'),iApe=idx('apellido'),iArea=idx('area'),iFecha=idx('fecha_alta'),iTarea=idx('tarea'),iCod=idx('cod_ven'),iLeg=idx('legajo'),iTel=idx('telefono');
  return aoa.slice(1).filter(r=>r&&r[iNom]).map(r=>{const f=r[iFecha];const fecha=f instanceof Date?ds(f):String(f||'');
   return[String(r[iNom]||'').trim(),String(r[iApe]||'').trim(),String(r[iArea]||'').trim().toUpperCase(),String(r[iTarea]||'').trim().toUpperCase(),fecha,r[iCod]??'',r[iLeg]??'',String(r[iTel]||'').trim()]})}
+async function cargarNominaBackend(){
+ if(!CONFIG.APPSSCRIPT_URL)return;
+ try{const r=await fetch(CONFIG.APPSSCRIPT_URL+'?accion=leer&sucursal=_nomina',{cache:'no-store'});const j=await r.json();
+  if(j&&j.data){const rows=JSON.parse(j.data);if(JSON.stringify(rows)!==JSON.stringify(PROD_NOM)){PROD_NOM=rows;rebuildProdArchive();SUC.forEach(s=>M[s.id]=masters(s));if(isSuc(cur))render()}}}
+ catch(e){}}
 async function actualizarNomina(file){
  try{const aoa=await extraerFilasXLSX(file);const rows=nomRowsFromSheet(aoa);
   const prevLegajos=new Set(allProdRows().map(r=>String(r[6])));
@@ -525,7 +530,13 @@ async function actualizarNomina(file){
   const nuevos=[...nowLegajos].filter(l=>!prevLegajos.has(l)).length;
   const salieron=[...prevLegajos].filter(l=>!nowLegajos.has(l)).length;
   render();
-  mostrarToast('Nómina actualizada: '+nowRows.length+' empleados de producción ('+nuevos+' nuevos, '+salieron+' ya no figuran).')}
+  let msg='Nómina actualizada: '+nowRows.length+' empleados de producción ('+nuevos+' nuevos, '+salieron+' ya no figuran).';
+  if(CONFIG.APPSSCRIPT_URL){
+   try{const r=await fetch(CONFIG.APPSSCRIPT_URL,{method:'POST',body:JSON.stringify({sucursal:'_nomina',data:JSON.stringify(rows),key:CONFIG.PLAN_EDIT_KEY})});const j=await r.json();
+    msg+=j&&j.ok?' Guardada en la nube para todos.':' No se pudo guardar en la nube (solo queda en este navegador).'}
+   catch(e){msg+=' No se pudo guardar en la nube (solo queda en este navegador).'}
+  }else msg+=' Guardada solo en este navegador.';
+  mostrarToast(msg)}
  catch(e){mostrarToast('No se pudo leer el archivo: '+e.message,true)}}
 document.getElementById('nomBtn').addEventListener('click',()=>document.getElementById('nomFile').click());
 document.getElementById('nomFile').addEventListener('change',e=>{const f=e.target.files[0];if(f)actualizarNomina(f);e.target.value=''});
@@ -573,6 +584,7 @@ function iniciarApp(){
  SUC.forEach(s=>{try{const v=localStorage.getItem('plan-'+s.id);if(v)ST[s.id]=JSON.parse(v)}catch(_){}});
  actualizarSesionBtn();render();setSave('Guardado solo en este navegador');
  if(isSuc(cur))refreshFromBackend(cur);
+ cargarNominaBackend();
  (async()=>{try{if(!window.claude||!window.claude.use)return;db=await window.claude.use('db');if(!db)return;setSave('Conectando…');
   const to=setTimeout(()=>setSave('Sin conexión al guardado compartido'),10000);
   db.collection('planes').onSnapshot(q=>{clearTimeout(to);let ch=false;for(const d of q.docs){const id=d.id||(d.ref&&d.ref.id);if(id==='vacaciones'){if(!dirty.has(id)){try{const v=d.data().s;if(v&&v!==vacJSON()){applyVac(JSON.parse(v));ch=true}}catch(_){}}continue}if(id==='colores'){if(!dirty.has(id)){try{const v=d.data().s;if(v&&v!==colorsJSON()){applyColors(JSON.parse(v));ch=true}}catch(_){}}continue}if(!M[id]||dirty.has(id))continue;try{const v=d.data().s;if(v&&v!==JSON.stringify(ST[id])){ST[id]=JSON.parse(v);ch=true}}catch(_){}}
