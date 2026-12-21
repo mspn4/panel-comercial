@@ -535,7 +535,17 @@ function posterHtml(rows,titulo,subtitulo){const k=expKpis(rows);
 async function descargarImagen(ctx){if(!ctx)return;
  if(typeof html2canvas==='undefined'){alert('No se pudo cargar el generador de imagen (revisá tu conexión a internet).');return}
  const host=document.getElementById('exportPoster');host.innerHTML=posterHtml(ctx.rows,ctx.titulo,ctx.subtitulo);
- const canvas=await html2canvas(host.firstElementChild,{scale:2,backgroundColor:'#ffffff'});
+ const content=host.firstElementChild;
+ const W=1920,H=1080,cw=content.offsetWidth,ch=content.offsetHeight,k=Math.min(W/cw,H/ch);
+ const frame=document.createElement('div');
+ frame.style.cssText=`width:${W}px;height:${H}px;background:#fff;position:relative;overflow:hidden`;
+ content.style.position='absolute';
+ content.style.left=((W-cw*k)/2)+'px';
+ content.style.top=((H-ch*k)/2)+'px';
+ content.style.transform=`scale(${k})`;
+ content.style.transformOrigin='top left';
+ host.innerHTML='';frame.appendChild(content);host.appendChild(frame);
+ const canvas=await html2canvas(frame,{scale:2,backgroundColor:'#ffffff'});
  host.innerHTML='';
  const a=document.createElement('a');a.href=canvas.toDataURL('image/png');
  a.download=ctx.titulo.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'')+'.png';
